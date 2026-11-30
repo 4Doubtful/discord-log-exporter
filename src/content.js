@@ -75,12 +75,33 @@
     return false;
   }
 
-  function waitFor(cond, ms) {
+  // Discord holds off loading older messages until it sees real-looking user
+  // activity (the "wiggle the mouse" effect), so imitate a small wheel + mouse move.
+  function nudge(el) {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + Math.min(200, r.height / 2);
+    const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window };
+    for (const type of ["pointermove", "mousemove", "mouseover"]) {
+      el.dispatchEvent(new (type.startsWith("pointer") ? PointerEvent : MouseEvent)(type, opts));
+    }
+    el.dispatchEvent(new WheelEvent("wheel", { ...opts, deltaY: -120, deltaMode: 0 }));
+    el.scrollTop = el.scrollTop + 2;
+    el.dispatchEvent(new Event("scroll"));
+    el.scrollTop = 0;
+    el.dispatchEvent(new Event("scroll"));
+  }
+
+  function waitFor(cond, ms, el) {
     return new Promise((resolve) => {
       const t0 = Date.now();
+      let lastNudge = t0;
       const tick = () => {
         if (cond()) return resolve(true);
         if (Date.now() - t0 >= ms || state.stopRequested) return resolve(false);
+        if (el && Date.now() - lastNudge > 600) {
+          nudge(el);
+          lastNudge = Date.now();
+        }
         setTimeout(tick, 150);
       };
       tick();
@@ -111,8 +132,9 @@
         // Jump to the top, then wait until Discord swaps in older messages.
         el.scrollTop = 0;
         el.dispatchEvent(new Event("scroll"));
+        nudge(el);
         state.scrolls++;
-        const loaded = await waitFor(() => firstRowId() !== before, 5000);
+        const loaded = await waitFor(() => firstRowId() !== before, 8000, el);
         await sleep(250); // let the batch finish rendering
         const added = collect();
 

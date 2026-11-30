@@ -146,17 +146,21 @@
 
   function channelInfo(doc, loc) {
     const m = /\/channels\/(@me|\d+)\/(\d+)/.exec(loc.pathname);
-    // Title is like "Discord | #general | Server Name" or "#general | Server Name - Discord"
+    // Title is like "(3) Discord | #general | Server Name"; channel names can contain "|" themselves.
     const parts = doc.title
+      .replace(/^\(\d+\)\s*/, "")
       .replace(/\s*-\s*Discord$/, "")
       .split("|")
       .map((s) => s.trim())
       .filter((s) => s && s !== "Discord");
+    const isDM = m && m[1] === "@me";
+    const guildName = isDM ? "Direct Messages" : parts.length > 1 ? parts[parts.length - 1] : null;
+    const channelName = (isDM || parts.length < 2 ? parts : parts.slice(0, -1)).join(" | ") || null;
     return {
       guildId: m ? m[1] : null,
       channelId: m ? m[2] : null,
-      channelName: parts[0] || null,
-      guildName: parts[1] || (m && m[1] === "@me" ? "Direct Messages" : null),
+      channelName,
+      guildName,
       url: loc.href,
     };
   }

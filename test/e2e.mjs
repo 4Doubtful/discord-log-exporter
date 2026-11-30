@@ -56,7 +56,7 @@ try {
   let s = await call({ type: "collect" });
   console.log("visible:", s.count, s.channel);
   assert.equal(s.count, 50, "collects the 50 rendered messages");
-  assert.equal(s.channel.channelName, "#general");
+  assert.equal(s.channel.channelName, "# 🔮 | general");
   assert.equal(s.channel.guildName, "Test Server");
 
   await page.bringToFront();

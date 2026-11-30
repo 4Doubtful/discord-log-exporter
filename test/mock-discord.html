@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>#general | Test Server - Discord</title>
+<title>(48) Discord | # 🔮 | general | Test Server</title>
 <style>
   body{margin:0;font-family:sans-serif}
   .chatContent_a{height:100vh;display:flex;flex-direction:column}
@@ -67,9 +67,15 @@ function render() {
 }
 render();
 scroller.scrollTop = scroller.scrollHeight;
-let loading = false;
+let loading = false, wantsMore = false;
+// Like Discord: reaching the top only *requests* older messages; the load waits
+// for some user activity (mouse move / wheel) before it actually happens.
 scroller.addEventListener("scroll", () => {
-  if (scroller.scrollTop > 5 || lo === 0 || loading) return;
+  if (scroller.scrollTop <= 5 && lo > 0 && !loading) wantsMore = true;
+});
+for (const ev of ["mousemove", "wheel"]) scroller.addEventListener(ev, () => {
+  if (!wantsMore || loading) return;
+  wantsMore = false;
   loading = true;
   const anchor = list.querySelector("li");
   setTimeout(() => { // Discord fetches asynchronously, with variable delay, and keeps the old top in view
