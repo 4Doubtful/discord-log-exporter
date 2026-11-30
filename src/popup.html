@@ -8,7 +8,7 @@
   <h1>Discord Log Exporter</h1>
   <div id="channel" class="muted">Open a Discord channel…</div>
 
-  <div class="stat"><span id="count">0</span> messages collected</div>
+  <div class="stat"><span id="count">0</span> <span id="unit">messages collected</span></div>
   <div id="oldest" class="muted"></div>
 
   <label>Stop after
@@ -21,10 +21,17 @@
   </label>
   <label>Only since <input type="date" id="since"></label>
 
-  <div class="row">
+  <div class="row" id="chatRow">
     <button id="start" class="primary">Scroll back &amp; collect</button>
-    <button id="stop" hidden>Stop</button>
   </div>
+  <div id="forumRow" hidden>
+    <div class="muted">Forum channel: each post is its own thread.</div>
+    <div class="row">
+      <button id="posts">Collect post list</button>
+      <button id="threads" class="primary">Posts + all threads</button>
+    </div>
+  </div>
+  <div class="row"><button id="stop" hidden>Stop</button></div>
 
   <label>Format
     <select id="format">
@@ -43,6 +50,7 @@
   <p class="foot">Tip: after pressing Scroll back you can close this popup and leave the mouse over the chat; it keeps going. Reopen to download.</p>
   <p class="foot">Reads only what Discord shows you. No token, no API calls.</p>
   <p class="foot" id="debug"></p>
+  <p class="foot"><a href="#" id="layout">Something broken? Save page layout</a> (no message text) and send it over.</p>
   <script src="popup.js"></script>
 </body>
 </html>

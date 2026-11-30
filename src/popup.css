@@ -9,3 +9,5 @@ button{flex:1;border:0;border-radius:4px;padding:8px;font:inherit;font-weight:60
 button.primary{background:#5865f2}button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}
 #stop{background:#da373c}
 .foot{color:#80848e;font-size:11px;margin:10px 0 0}
+
+#stop{flex:1}.foot a{color:#00a8fc}

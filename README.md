@@ -21,11 +21,24 @@ Works in Chrome, Edge, Brave and other Chromium browsers. It does **not** work i
 4. Click **Scroll back & collect**. Keep the tab open; it scrolls up and collects messages as Discord loads them, and stops at the start of the channel, at your limit, or if Discord stops loading.
 5. Pick a format and click **Download**.
 
+### Forum channels
+
+Forum channels (the ones with a post list, like *#even-hub-projects*) show **Collect post list** and **Posts + all threads** instead:
+
+- **Collect post list** scrolls the post list and saves each post's title, tags, author, preview, reply count and reactions.
+- **Posts + all threads** does that, then opens every post in turn, collects its whole thread, and returns to the list. The **Stop after** limit applies per thread. Big forums take a while: roughly a second per short post, longer for long threads.
+
+The download is one file with every post and its thread (HTML has a table of contents).
+
 It also collects whatever you scroll past by hand, so for a short export you can just scroll and click **Download**. **Clear** starts over; switching channels starts over automatically.
 
 ## What gets saved
 
 Per message: id, time, author (and bot flag), text (custom emoji as `:name:`), edited flag, the message it replies to, attachment links, embed title/description/link, and reactions with counts.
+
+## Something broken?
+
+Discord changes its page code from time to time. In the popup, click **Save page layout**: it saves the page's structure (tags and class names, no message text or names) so the selectors can be fixed.
 
 ## Limits
 
@@ -50,7 +63,8 @@ Files:
 - `manifest.json`: Manifest V3, no extra permissions; the content script runs only on `discord.com/channels/*`
 - `src/parse.js`: reads messages from the page
 - `src/formats.js`: JSON / HTML / CSV / text output
-- `src/content.js`: collecting, scroll-back, download
+- `src/forum.js`: reads forum post cards
+- `src/content.js`: collecting, scroll-back, forum walk, download
 - `src/popup.*`: the toolbar popup
 
 ## License

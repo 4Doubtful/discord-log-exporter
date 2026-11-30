@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>(3) Discord | 🎁 | even-hub-projects | Test Server</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  .main{height:100vh;display:flex;flex-direction:column}
+  .scroll{flex:1;overflow-y:auto}
+  li,.card{padding:6px;min-height:60px;list-style:none}
+</style>
+</head>
+<body>
+<!-- Mimics a Discord forum channel: a post list that loads more on scroll-down,
+     and a thread view per post (opened through history/popstate like Discord's router).
+     Older thread messages load only after mouse/wheel activity, like real Discord. -->
+<nav class="sidebar"><div class="emptyChannelIcon_decoy">decoy</div>
+  <div data-list-item-id="channels___123456789012345678">a channel row, not a post</div></nav>
+<div class="main" id="main"></div>
+<script>
+const G = "111111111111111111", F = "333333333333333333";
+const EPOCH = 1420070400000n, START = Date.UTC(2026, 5, 1);
+const idAt = (ms) => ((BigInt(ms) - EPOCH) << 22n).toString();
+const POSTS = 30, POST_PAGE = 12, PAGE = 50;
+const posts = Array.from({ length: POSTS }, (_, k) => {
+  const t = START + k * 3600000;
+  const n = k === 0 ? 120 : (k * 7) % 23 + 1; // post 0 has a long thread
+  return { k, id: idAt(t), t, n, title: `Post ${k}: ${k % 2 ? "demo app" : "question"}`, tag: k % 2 ? "demo" : "dev-questions", author: ["Nino", "David", "Yahya"][k % 3] };
+}).reverse(); // newest first, like Discord
+function threadMsgs(p) {
+  return Array.from({ length: p.n }, (_, i) => ({
+    i, id: i === 0 ? p.id : idAt(p.t + 1000 + i * 60000), t: new Date(p.t + (i ? 1000 + i * 60000 : 0)).toISOString(),
+    author: i === 0 ? p.author : ["Ann", "Bo"][i % 2], text: i === 0 ? `Opening post of ${p.title}` : `reply ${i} in post ${p.k}`,
+  }));
+}
+
+const main = document.getElementById("main");
+let cleanup = null;
+function route() {
+  if (cleanup) cleanup();
+  const parts = location.pathname.split("/");
+  const id = parts[3];
+  const p = posts.find((x) => x.id === id);
+  if (p) thread(p); else forum();
+}
+window.addEventListener("popstate", route);
+
+function forum() {
+  document.title = "(3) Discord | 🎁 | even-hub-projects | Test Server";
+  main.innerHTML = `<div class="scroll" id="sc"><div role="list" data-list-id="forum-channel-list-${F}" id="list"></div></div>`;
+  const list = main.querySelector("#list"), sc = main.querySelector("#sc");
+  let shown = 0;
+  const more = () => {
+    for (const p of posts.slice(shown, shown + POST_PAGE)) {
+      const li = document.createElement("div");
+      li.className = "card_x";
+      li.innerHTML = `<div class="mainCard_x" data-item-id="${p.id}" role="article">
+        <div class="tags_x"><div class="tag_x">${p.tag}</div></div>
+        <div class="title_x"><h3 class="postTitleText_x">${p.title}</h3></div>
+        <div class="message_x"><span class="author_x"><span class="username_x">${p.author}</span></span> : <span class="messageContent_x">preview of ${p.title}</span></div>
+        <div class="footer_x"><div class="reaction_x"><img alt="❤️"><span>${p.k}</span></div><div class="messageCount_x">${p.n - 1}</div><time datetime="${new Date(p.t).toISOString()}">${p.k}h ago</time></div>
+      </div>`;
+      list.appendChild(li);
+    }
+    shown += POST_PAGE;
+  };
+  more();
+  const onScroll = () => {
+    if (shown < POSTS && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 20) setTimeout(more, 300);
+  };
+  sc.addEventListener("scroll", onScroll);
+  cleanup = () => sc.removeEventListener("scroll", onScroll);
+}
+
+function thread(p) {
+  document.title = `(3) Discord | ${p.title} | Test Server`;
+  const msgs = threadMsgs(p);
+  main.innerHTML = `<div class="scroll" id="sc"><ol data-list-id="chat-messages" id="list"></ol></div>`;
+  const list = main.querySelector("#list"), sc = main.querySelector("#sc");
+  let lo = Math.max(0, msgs.length - PAGE);
+  const render = () => {
+    list.innerHTML = "";
+    for (const m of msgs.slice(lo, lo + PAGE)) {
+      const li = document.createElement("li");
+      li.id = `chat-messages-${p.id}-${m.id}`;
+      li.innerHTML = `<h3><span id="message-username-${m.id}"><span class="username_a">${m.author}</span></span></h3><time id="message-timestamp-${m.id}" datetime="${m.t}">x</time><div id="message-content-${m.id}">${m.text}</div>`;
+      list.appendChild(li);
+    }
+  };
+  setTimeout(() => { render(); sc.scrollTop = sc.scrollHeight; }, 400); // thread opens after a short load
+  let wants = false, loading = false;
+  const onScroll = () => { if (sc.scrollTop <= 5 && lo > 0) wants = true; };
+  const onAct = () => {
+    if (!wants || loading) return;
+    wants = false; loading = true;
+    setTimeout(() => { lo = Math.max(0, lo - PAGE); render(); sc.scrollTop = 300; loading = false; }, 300);
+  };
+  sc.addEventListener("scroll", onScroll);
+  sc.addEventListener("mousemove", onAct);
+  sc.addEventListener("wheel", onAct);
+  cleanup = () => { sc.removeEventListener("scroll", onScroll); };
+}
+route();
+</script>
+</body>
+</html>

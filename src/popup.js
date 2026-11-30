@@ -21,26 +21,36 @@ function show(s) {
   }
   const c = s.channel || {};
   $("channel").textContent = [c.guildName, c.channelName ? c.channelName : c.channelId].filter(Boolean).join(" / ");
-  $("count").textContent = (s.count || 0).toLocaleString();
+  const f = s.forum;
+  $("chatRow").hidden = !!f;
+  $("forumRow").hidden = !f;
+  $("count").textContent = (f ? f.posts : s.count || 0).toLocaleString();
+  $("unit").textContent = f
+    ? `posts${f.threads ? ` · ${f.threads} threads · ${f.threadMessages.toLocaleString()} messages` : ""}`
+    : "messages collected";
   $("oldest").textContent = s.oldest
     ? `oldest: ${new Date(s.oldest).toLocaleString()}${s.reachedStart ? " (start of channel)" : ""}`
     : "";
-  $("start").hidden = s.running;
+  ["start", "posts", "threads"].forEach((id) => ($(id).hidden = s.running));
   $("stop").hidden = !s.running;
   const reasons = {
     start: "Reached the start of the channel.",
     limit: "Reached your message limit.",
     date: "Reached your start date.",
     stopped: "Stopped.",
+    "forum done": "Done. Pick a format and Download.",
     "nothing more loaded": "Discord stopped loading older messages. Scroll up a little by hand and press Scroll back again.",
   };
-  if (s.running) $("msg").textContent = `Scrolling back… (${s.scrolls} loads) keep this tab open.`;
+  if (s.running && f && f.phase === "threads")
+    $("msg").textContent = `Thread ${f.done + 1} of ${f.total}: ${f.current || ""}… keep this tab open.`;
+  else if (s.running && f) $("msg").textContent = "Scrolling through the post list…";
+  else if (s.running) $("msg").textContent = `Scrolling back… (${s.scrolls} loads) keep this tab open.`;
   else if (s.error) $("msg").textContent = `Error: ${s.error}`;
   else if (s.stopReason) $("msg").textContent = reasons[s.stopReason] || s.stopReason;
   $("debug").textContent = s.debug
     ? `v${s.debug.version} · rows ${s.debug.rowsOnPage} · list ${s.debug.scrollerFound ? "found" : "NOT found"} · loads ${s.scrolls}${s.stopReason ? " · " + s.stopReason : ""}`
     : "";
-  ["start", "download", "clear"].forEach((id) => ($(id).disabled = false));
+  ["start", "download", "clear", "posts", "threads"].forEach((id) => ($(id).disabled = false));
 }
 
 async function refresh() {
@@ -58,6 +68,20 @@ async function init() {
 $("start").onclick = async () => {
   $("msg").textContent = "Scrolling back… keep this tab open.";
   show(await send({ type: "start", maxMessages: Number($("limit").value), since: $("since").value || null }));
+};
+const forumOpts = (threads) => ({
+  type: "forumStart",
+  threads,
+  maxPosts: 0,
+  maxMessages: Number($("limit").value),
+  since: $("since").value || null,
+});
+$("posts").onclick = async () => show(await send(forumOpts(false)));
+$("threads").onclick = async () => show(await send(forumOpts(true)));
+$("layout").onclick = async (e) => {
+  e.preventDefault();
+  const res = await send({ type: "layout" });
+  $("msg").textContent = res && res.ok ? `Saved ${res.file}` : "Couldn't reach the page.";
 };
 $("stop").onclick = async () => show(await send({ type: "stop" }));
 $("clear").onclick = async () => {

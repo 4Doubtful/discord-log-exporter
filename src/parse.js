@@ -146,6 +146,8 @@
 
   function channelInfo(doc, loc) {
     const m = /\/channels\/(@me|\d+)\/(\d+)/.exec(loc.pathname);
+    const t = /\/threads\/(\d+)/.exec(loc.pathname); // forum post opened beside the post list
+    if (m && t) m[2] = t[1];
     // Title is like "(3) Discord | #general | Server Name"; channel names can contain "|" themselves.
     const parts = doc.title
       .replace(/^\(\d+\)\s*/, "")
