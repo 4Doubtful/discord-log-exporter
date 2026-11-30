@@ -11,3 +11,11 @@ button.primary{background:#5865f2}button:hover{filter:brightness(1.1)}button:dis
 .foot{color:#80848e;font-size:11px;margin:10px 0 0}
 
 #stop{flex:1}.foot a{color:#00a8fc}
+
+.badge{font-size:10px;vertical-align:middle;background:#4e5058;color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px}
+.badge.pro{background:#f0b232;color:#1e1f22}
+details{margin-top:10px;background:#2b2d31;border-radius:6px;padding:6px 8px}
+summary{cursor:pointer;color:#f0b232;font-weight:600;font-size:12px}
+#key{flex:2;max-width:none}
+#buy,#deactivate{width:100%;margin-top:8px}
+[hidden]{display:none!important}
