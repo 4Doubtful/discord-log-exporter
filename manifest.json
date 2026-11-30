@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Discord Log Exporter",
+  "version": "1.0.0",
+  "description": "Export the Discord messages you can already see to JSON, HTML, CSV or text. Reads the page only: no token, no API calls.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Export Discord log",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://discord.com/channels/*", "https://ptb.discord.com/channels/*", "https://canary.discord.com/channels/*"],
+      "js": ["src/parse.js", "src/formats.js", "src/content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

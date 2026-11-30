@@ -1,0 +1,11 @@
+body{width:290px;margin:0;padding:14px;background:#313338;color:#dbdee1;font:13px/1.4 "gg sans","Segoe UI",system-ui,sans-serif}
+h1{font-size:15px;margin:0 0 4px;color:#f2f3f5}
+.muted{color:#949ba4;font-size:12px;min-height:16px;word-break:break-word}
+.stat{margin:10px 0 2px;font-size:14px}.stat span{font-weight:700;color:#f2f3f5;font-size:18px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+select,input{background:#1e1f22;color:#dbdee1;border:1px solid #3f4147;border-radius:4px;padding:4px;font:inherit;max-width:170px}
+.row{display:flex;gap:8px;margin:8px 0}
+button{flex:1;border:0;border-radius:4px;padding:8px;font:inherit;font-weight:600;cursor:pointer;background:#4e5058;color:#fff}
+button.primary{background:#5865f2}button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}
+#stop{background:#da373c}
+.foot{color:#80848e;font-size:11px;margin:10px 0 0}

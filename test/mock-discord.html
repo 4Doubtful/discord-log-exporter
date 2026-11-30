@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>#general | Test Server - Discord</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  .chatContent_a{height:100vh;display:flex;flex-direction:column}
+  .scroller_messagesWrapper{flex:1;overflow-y:auto}
+  li{padding:6px;min-height:40px;list-style:none}
+</style>
+</head>
+<body>
+<!-- Mimics Discord's message DOM (ids/class fragments) with a virtualised list
+     that only keeps 50 messages and loads 50 older ones when scrolled to the top. -->
+<div class="chatContent_a">
+  <div class="scroller_messagesWrapper" id="scroller">
+    <ol data-list-id="chat-messages" id="list"></ol>
+  </div>
+</div>
+<script>
+const CH = "222222222222222222";
+const TOTAL = 300, PAGE = 50;
+const EPOCH = 1420070400000n;
+const START = Date.UTC(2026, 0, 1);
+const people = ["Ruth", "Sam", "Lexi"];
+// message i: id from a timestamp one minute apart, so ids sort by time
+const msgs = Array.from({ length: TOTAL }, (_, i) => {
+  const t = BigInt(START + i * 60000);
+  const id = ((t - EPOCH) << 22n).toString();
+  const author = people[Math.floor(i / 3) % 3]; // groups of 3 by same author
+  return { i, id, t: new Date(Number(t)).toISOString(), author, head: i % 3 === 0 };
+});
+let lo = TOTAL - PAGE; // index of the oldest rendered message
+
+function row(m) {
+  const li = document.createElement("li");
+  li.id = `chat-messages-${CH}-${m.id}`;
+  let html = "";
+  if (m.i === 10) html += `<div id="message-reply-context-${m.id}"><span class="username_x">@Sam</span><div id="message-content-${msgs[8].id}" class="repliedTextContent_z">message 8, the one being replied to</div></div>`;
+  if (m.head) html += `<img class="avatar_q" src="https://cdn.discordapp.com/avatars/1/a.png"><h3><span id="message-username-${m.id}"><span class="username_abc">${m.author}</span>${m.author === "Sam" && m.i === 3 ? '<span class="botTag_x">BOT</span>' : ""}</span></h3>`;
+  html += `<time id="message-timestamp-${m.id}" datetime="${m.t}">x</time>`;
+  let content = `message ${m.i}`;
+  if (m.i === 5) content += ` with emoji <img alt=":wave:" src="e.png"> and "quotes", commas`;
+  if (m.i === 6) content += `<span class="edited_y"><time datetime="${m.t}">(edited)</time></span>`;
+  if (m.i === 7) content = `line one\nline two <b>&lt;script&gt;</b>`;
+  html += `<div id="message-content-${m.id}" class="markup_c" style="white-space:pre-wrap">${content}</div>`;
+  if (m.i === 20) html += `<div id="message-accessories-${m.id}"><a href="https://cdn.discordapp.com/attachments/1/2/photo%20one.png?ex=abc"><img src="https://media.discordapp.net/attachments/1/2/photo%20one.png?width=100"></a><article class="embed_e"><div class="embedTitle_t"><a href="https://example.com/x">Example title</a></div><div class="embedDescription_d">Embed body</div></article></div>`;
+  if (m.i === 21) html += `<div class="reactions_r"><div class="reaction_1"><img alt="👍"><div class="reactionCount_c">3</div></div><div class="reaction_1"><img alt="😂"><div class="reactionCount_c">1</div></div></div>`;
+  li.innerHTML = html;
+  return li;
+}
+
+const list = document.getElementById("list");
+const scroller = document.getElementById("scroller");
+function render() {
+  list.innerHTML = "";
+  if (lo === 0) {
+    const start = document.createElement("div");
+    start.className = "emptyChannel_s";
+    start.textContent = "Welcome to #general! This is the start of the channel.";
+    list.appendChild(start);
+  }
+  for (let i = lo; i < Math.min(lo + PAGE, TOTAL); i++) list.appendChild(row(msgs[i]));
+}
+render();
+scroller.scrollTop = scroller.scrollHeight;
+let loading = false;
+scroller.addEventListener("scroll", () => {
+  if (scroller.scrollTop > 5 || lo === 0 || loading) return;
+  loading = true;
+  setTimeout(() => { // Discord fetches asynchronously
+    lo = Math.max(0, lo - PAGE);
+    render();
+    scroller.scrollTop = 400;
+    loading = false;
+  }, 300);
+});
+</script>
+</body>
+</html>

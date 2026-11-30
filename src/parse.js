@@ -1,0 +1,165 @@
+// Turns Discord's rendered message list into plain objects.
+// Only reads what is already on the page; nothing is fetched.
+(function (root) {
+  "use strict";
+
+  const DISCORD_EPOCH = 1420070400000n;
+
+  function snowflakeToIso(id) {
+    try {
+      return new Date(Number((BigInt(id) >> 22n) + DISCORD_EPOCH)).toISOString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // li ids look like "chat-messages-<channelId>-<messageId>"
+  function idsFromRow(li) {
+    const m = /^chat-messages-(\d+)-(\d+)$/.exec(li.id || "");
+    return m ? { channelId: m[1], messageId: m[2] } : null;
+  }
+
+  function text(el) {
+    return el ? el.innerText.replace(/\u200b/g, "").trim() : "";
+  }
+
+  // Message text with emoji images turned back into :name: and mentions kept as text.
+  function contentText(el) {
+    if (!el) return "";
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll("img").forEach((img) => {
+      const alt = img.getAttribute("alt") || img.getAttribute("aria-label") || "";
+      img.replaceWith(document.createTextNode(alt));
+    });
+    // "(edited)" marker lives inside the content block
+    clone.querySelectorAll('[class*="edited"], time').forEach((n) => n.remove());
+    return (clone.innerText !== undefined ? clone.innerText : clone.textContent)
+      .replace(/\u200b/g, "")
+      .trim();
+  }
+
+  function parseRow(li, previousAuthor) {
+    const ids = idsFromRow(li);
+    if (!ids) return null;
+    const { channelId, messageId } = ids;
+
+    const usernameEl =
+      li.querySelector(`#message-username-${messageId} [class*="username"]`) ||
+      li.querySelector(`[id^="message-username-"] [class*="username"]`) ||
+      li.querySelector(`[id^="message-username-"]`);
+    const avatarEl = li.querySelector('img[class*="avatar"]');
+
+    let author = previousAuthor || null;
+    if (usernameEl) {
+      author = {
+        name: text(usernameEl),
+        avatar: avatarEl ? avatarEl.src : null,
+        bot: !!li.querySelector('[class*="botTag"]'),
+      };
+    }
+
+    const timeEl =
+      li.querySelector(`#message-timestamp-${messageId}`) ||
+      li.querySelector('[id^="message-timestamp-"]') ||
+      li.querySelector("time[datetime]");
+    const timestamp = (timeEl && timeEl.getAttribute("datetime")) || snowflakeToIso(messageId);
+
+    // The reply preview also contains a message-content element, so scope to this message's id.
+    const contentEl = li.querySelector(`#message-content-${messageId}`);
+    const editedEl = contentEl && contentEl.querySelector('[class*="edited"], time');
+
+    let replyTo = null;
+    const replyEl = li.querySelector('[id^="message-reply-context-"]');
+    if (replyEl) {
+      const rName = replyEl.querySelector('[class*="username"]');
+      const rText = replyEl.querySelector('[id^="message-content-"], [class*="repliedTextContent"]');
+      replyTo = { author: text(rName).replace(/^@/, ""), preview: contentText(rText) };
+    }
+
+    const accessories = li.querySelector(`#message-accessories-${messageId}`) || li;
+    const attachments = [];
+    const seen = new Set();
+    accessories
+      .querySelectorAll('a[href*="cdn.discordapp.com/attachments"], a[href*="media.discordapp.net/attachments"], img[src*="/attachments/"], video[src*="/attachments/"], source[src*="/attachments/"]')
+      .forEach((n) => {
+        const url = (n.getAttribute("href") || n.getAttribute("src") || "").split("?")[0];
+        if (url && !seen.has(url)) {
+          seen.add(url);
+          attachments.push({ url, name: decodeURIComponent(url.split("/").pop()) });
+        }
+      });
+
+    const embeds = [];
+    accessories.querySelectorAll('article[class*="embed"]').forEach((art) => {
+      const title = art.querySelector('[class*="embedTitle"]');
+      const desc = art.querySelector('[class*="embedDescription"]');
+      const link = title && title.querySelector("a");
+      embeds.push({
+        title: text(title) || null,
+        description: text(desc) || null,
+        url: link ? link.href : null,
+      });
+    });
+
+    const reactions = [];
+    li.querySelectorAll('[class*="reactions"] [class*="reaction_"], [class*="reactions"] [class*="reaction "]').forEach((r) => {
+      const emoji = r.querySelector("img");
+      const count = r.querySelector('[class*="reactionCount"]');
+      reactions.push({
+        emoji: emoji ? emoji.getAttribute("alt") || "" : text(r),
+        count: count ? parseInt(text(count), 10) || 1 : 1,
+      });
+    });
+
+    const systemMessage = !!li.querySelector('[class*="systemMessage"]');
+
+    return {
+      id: messageId,
+      channelId,
+      timestamp,
+      edited: !!editedEl,
+      author: author ? author.name : null,
+      authorAvatar: author ? author.avatar : null,
+      authorIsBot: author ? author.bot : false,
+      content: contentText(contentEl) || (systemMessage ? text(li) : ""),
+      system: systemMessage,
+      replyTo,
+      attachments,
+      embeds,
+      reactions,
+    };
+  }
+
+  // Parses every message row in document order; grouped messages inherit the last header's author.
+  function parseVisible(doc) {
+    const rows = doc.querySelectorAll('li[id^="chat-messages-"]');
+    const out = [];
+    let author = null;
+    rows.forEach((li) => {
+      const msg = parseRow(li, author);
+      if (!msg) return;
+      if (msg.author) author = { name: msg.author, avatar: msg.authorAvatar, bot: msg.authorIsBot };
+      out.push(msg);
+    });
+    return out;
+  }
+
+  function channelInfo(doc, loc) {
+    const m = /\/channels\/(@me|\d+)\/(\d+)/.exec(loc.pathname);
+    // Title is like "Discord | #general | Server Name" or "#general | Server Name - Discord"
+    const parts = doc.title
+      .replace(/\s*-\s*Discord$/, "")
+      .split("|")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "Discord");
+    return {
+      guildId: m ? m[1] : null,
+      channelId: m ? m[2] : null,
+      channelName: parts[0] || null,
+      guildName: parts[1] || (m && m[1] === "@me" ? "Direct Messages" : null),
+      url: loc.href,
+    };
+  }
+
+  root.DLE = Object.assign(root.DLE || {}, { parseVisible, parseRow, channelInfo, snowflakeToIso });
+})(typeof window !== "undefined" ? window : globalThis);
