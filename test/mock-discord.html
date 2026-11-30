@@ -13,6 +13,7 @@
 <body>
 <!-- Mimics Discord's message DOM (ids/class fragments) with a virtualised list
      that only keeps 50 messages and loads 50 older ones when scrolled to the top. -->
+<nav class="sidebar"><div class="emptyChannelIcon_decoy">decoy: Welcome to the sidebar</div></nav>
 <div class="chatContent_a">
   <div class="scroller_messagesWrapper" id="scroller">
     <ol data-list-id="chat-messages" id="list"></ol>
@@ -44,6 +45,7 @@ function row(m) {
   if (m.i === 5) content += ` with emoji <img alt=":wave:" src="e.png"> and "quotes", commas`;
   if (m.i === 6) content += `<span class="edited_y"><time datetime="${m.t}">(edited)</time></span>`;
   if (m.i === 7) content = `line one\nline two <b>&lt;script&gt;</b>`;
+  if (m.i === 120) content = `Welcome to the beginning of my rant`;
   html += `<div id="message-content-${m.id}" class="markup_c" style="white-space:pre-wrap">${content}</div>`;
   if (m.i === 20) html += `<div id="message-accessories-${m.id}"><a href="https://cdn.discordapp.com/attachments/1/2/photo%20one.png?ex=abc"><img src="https://media.discordapp.net/attachments/1/2/photo%20one.png?width=100"></a><article class="embed_e"><div class="embedTitle_t"><a href="https://example.com/x">Example title</a></div><div class="embedDescription_d">Embed body</div></article></div>`;
   if (m.i === 21) html += `<div class="reactions_r"><div class="reaction_1"><img alt="👍"><div class="reactionCount_c">3</div></div><div class="reaction_1"><img alt="😂"><div class="reactionCount_c">1</div></div></div>`;
@@ -69,12 +71,15 @@ let loading = false;
 scroller.addEventListener("scroll", () => {
   if (scroller.scrollTop > 5 || lo === 0 || loading) return;
   loading = true;
-  setTimeout(() => { // Discord fetches asynchronously
+  const anchor = list.querySelector("li");
+  setTimeout(() => { // Discord fetches asynchronously, with variable delay, and keeps the old top in view
+    const anchorId = anchor && anchor.id;
     lo = Math.max(0, lo - PAGE);
     render();
-    scroller.scrollTop = 400;
+    const again = anchorId && document.getElementById(anchorId);
+    scroller.scrollTop = again ? again.offsetTop - scroller.offsetTop : 400;
     loading = false;
-  }, 300);
+  }, 300 + Math.floor(Math.random() * 1200));
 });
 </script>
 </body>

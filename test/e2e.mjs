@@ -70,6 +70,7 @@ try {
   assert.equal(s.error, null);
   assert.equal(s.count, 300, "collects all 300 across virtualised pages");
   assert.equal(s.reachedStart, true);
+  assert.equal(s.stopReason, "start");
 
   const files = {};
   for (const format of ["json", "html", "csv", "txt"]) {

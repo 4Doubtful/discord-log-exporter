@@ -27,7 +27,19 @@ function show(s) {
     : "";
   $("start").hidden = s.running;
   $("stop").hidden = !s.running;
-  if (s.error) $("msg").textContent = s.error;
+  const reasons = {
+    start: "Reached the start of the channel.",
+    limit: "Reached your message limit.",
+    date: "Reached your start date.",
+    stopped: "Stopped.",
+    "nothing more loaded": "Discord stopped loading older messages. Scroll up a little by hand and press Scroll back again.",
+  };
+  if (s.running) $("msg").textContent = `Scrolling back… (${s.scrolls} loads) keep this tab open.`;
+  else if (s.error) $("msg").textContent = `Error: ${s.error}`;
+  else if (s.stopReason) $("msg").textContent = reasons[s.stopReason] || s.stopReason;
+  $("debug").textContent = s.debug
+    ? `v${s.debug.version} · rows ${s.debug.rowsOnPage} · list ${s.debug.scrollerFound ? "found" : "NOT found"} · loads ${s.scrolls}${s.stopReason ? " · " + s.stopReason : ""}`
+    : "";
   ["start", "download", "clear"].forEach((id) => ($(id).disabled = false));
 }
 

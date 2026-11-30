@@ -57,11 +57,34 @@
     return null;
   }
 
-  function atChannelStart() {
-    // Discord shows a "Welcome to #channel" / "This is the beginning" block at the top of history.
-    return !!document.querySelector(
-      '[class*="emptyChannel"], [class*="beginningOfChannel"], [data-list-item-id*="beginning"], [class*="chatStart"]'
-    );
+  function firstRowId() {
+    const li = document.querySelector('li[id^="chat-messages-"]');
+    return li ? li.id : null;
+  }
+
+  // Only checked once Discord stops loading older messages, so a stray matching
+  // element elsewhere on the page can't end the scroll early.
+  function startOfChannelShown(el) {
+    const firstRow = el.querySelector('li[id^="chat-messages-"]');
+    if (!firstRow) return false;
+    for (const node of el.querySelectorAll("h1, h2, h3, div")) {
+      if (node === firstRow || firstRow.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) break;
+      if (node.contains(firstRow)) continue; // wrappers around the whole list
+      if (/welcome to|beginning of|start of the|this is the start/i.test(node.textContent || "")) return true;
+    }
+    return false;
+  }
+
+  function waitFor(cond, ms) {
+    return new Promise((resolve) => {
+      const t0 = Date.now();
+      const tick = () => {
+        if (cond()) return resolve(true);
+        if (Date.now() - t0 >= ms || state.stopRequested) return resolve(false);
+        setTimeout(tick, 150);
+      };
+      tick();
+    });
   }
 
   function oldestCollected() {
@@ -71,36 +94,48 @@
   }
 
   async function scrollBack(opts) {
-    const { maxMessages = 0, since = null, idleTries = 8 } = opts || {};
+    const { maxMessages = 0, since = null, idleTries = 4 } = opts || {};
     const sinceMs = since ? Date.parse(since) : null;
     state.running = true;
     state.stopRequested = false;
     state.lastError = null;
+    state.stopReason = null;
+    state.scrolls = 0;
     let quiet = 0;
     try {
       collect();
       while (!state.stopRequested) {
         const el = scroller();
-        if (!el) throw new Error("Couldn't find the message list. Open a channel first.");
+        if (!el) throw new Error("Couldn't find the message list. Open a channel and try again.");
+        const before = firstRowId();
+        // Jump to the top, then wait until Discord swaps in older messages.
         el.scrollTop = 0;
         el.dispatchEvent(new Event("scroll"));
-        await sleep(900);
+        state.scrolls++;
+        const loaded = await waitFor(() => firstRowId() !== before, 5000);
+        await sleep(250); // let the batch finish rendering
         const added = collect();
 
-        if (atChannelStart()) {
-          collect();
-          state.reachedStart = true;
-          break;
-        }
-        if (maxMessages && state.messages.size >= maxMessages) break;
+        if (maxMessages && state.messages.size >= maxMessages) { state.stopReason = "limit"; break; }
         const oldest = oldestCollected();
-        if (sinceMs && oldest && Date.parse(oldest.timestamp) < sinceMs) break;
+        if (sinceMs && oldest && Date.parse(oldest.timestamp) < sinceMs) { state.stopReason = "date"; break; }
 
-        quiet = added ? 0 : quiet + 1;
-        if (quiet >= idleTries) break; // nothing new for a while: top reached or Discord stopped loading
+        if (loaded || added) {
+          quiet = 0;
+          continue;
+        }
+        if (startOfChannelShown(el)) { state.reachedStart = true; state.stopReason = "start"; break; }
+        // Nothing loaded: nudge down and back up, Discord sometimes needs a fresh scroll.
+        quiet++;
+        if (quiet >= idleTries) { state.stopReason = "nothing more loaded"; break; }
+        el.scrollTop = Math.min(400, el.scrollHeight);
+        el.dispatchEvent(new Event("scroll"));
+        await sleep(600 * quiet);
       }
+      if (state.stopRequested && !state.stopReason) state.stopReason = "stopped";
     } catch (e) {
       state.lastError = String(e.message || e);
+      state.stopReason = "error";
     } finally {
       state.running = false;
     }
@@ -142,14 +177,27 @@
       count: state.messages.size,
       oldest: oldest ? oldest.timestamp : null,
       reachedStart: state.reachedStart,
+      stopReason: state.stopReason || null,
+      scrolls: state.scrolls || 0,
       error: state.lastError,
       channel: info,
+      debug: {
+        version: chrome?.runtime?.getManifest?.().version,
+        rowsOnPage: document.querySelectorAll('li[id^="chat-messages-"]').length,
+        scrollerFound: !!scroller(),
+        scrollTop: scroller() ? Math.round(scroller().scrollTop) : null,
+      },
     };
   }
 
-  // Keep catching messages while the user scrolls by hand too.
+  // Keep catching messages while the user scrolls by hand too (debounced: Discord's page changes constantly).
+  let pending = null;
   const observer = new MutationObserver(() => {
-    if (!state.running) collect();
+    if (state.running || pending) return;
+    pending = setTimeout(() => {
+      pending = null;
+      if (!state.running) collect();
+    }, 400);
   });
   const startObserving = () => {
     const target = document.querySelector('[class*="chatContent"]') || document.body;
