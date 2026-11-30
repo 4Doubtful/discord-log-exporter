@@ -59,6 +59,11 @@
     return null;
   }
 
+  function lastRowId() {
+    const rows = document.querySelectorAll('li[id^="chat-messages-"]');
+    return rows.length ? rows[rows.length - 1].id : null;
+  }
+
   function firstRowId() {
     const li = document.querySelector('li[id^="chat-messages-"]');
     return li ? li.id : null;
@@ -93,7 +98,7 @@
     el.dispatchEvent(new Event("scroll"));
   }
 
-  function waitFor(cond, ms, el) {
+  function waitFor(cond, ms, el, down) {
     return new Promise((resolve) => {
       const t0 = Date.now();
       let lastNudge = t0;
@@ -101,7 +106,7 @@
         if (cond()) return resolve(true);
         if (Date.now() - t0 >= ms || state.stopRequested) return resolve(false);
         if (el && Date.now() - lastNudge > 600) {
-          nudge(el);
+          nudge(el, down);
           lastNudge = Date.now();
         }
         setTimeout(tick, 150);
@@ -168,6 +173,27 @@
       state.stopReason = "error";
     } finally {
       if (!keepRunning) state.running = false;
+    }
+  }
+
+  // Forum posts open at their first message, so newer replies load as you scroll DOWN.
+  async function scrollForward(opts) {
+    const { maxMessages = 0, idleTries = 2 } = opts || {};
+    let quiet = 0;
+    while (!state.stopRequested) {
+      const el = scroller();
+      if (!el) { collect(); break; }
+      const before = lastRowId();
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event("scroll"));
+      nudge(el, true);
+      state.scrolls++;
+      const loaded = await waitFor(() => lastRowId() !== before, quiet ? 2500 : 4000, el, true);
+      await sleep(250);
+      const added = collect();
+      if (maxMessages && state.messages.size >= maxMessages) { state.stopReason = "limit"; break; }
+      if (loaded || added) { quiet = 0; continue; }
+      if (++quiet >= idleTries) break;
     }
   }
 
@@ -257,6 +283,11 @@
           if (opened) {
             await sleep(400);
             await scrollBack({ maxMessages, since, keepRunning: true, startId: id });
+            const reason = state.stopReason;
+            if (reason !== "limit") {
+              await scrollForward({ maxMessages });
+              if (state.stopReason !== "limit") state.stopReason = reason;
+            }
             forum.threads.set(id, {
               messages: [...state.messages.values()],
               reachedStart: state.reachedStart,

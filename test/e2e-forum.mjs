@@ -53,7 +53,7 @@ try {
 
   await page.bringToFront();
   await call({ type: "forumStart", threads: true });
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 1200; i++) {
     await page.waitForTimeout(500);
     s = await call({ type: "status" });
     if (i % 10 === 0) console.log(" ..", s.forum && `${s.forum.phase} ${s.forum.done}/${s.forum.total} msgs=${s.forum.threadMessages}`);
