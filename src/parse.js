@@ -38,6 +38,19 @@
       .trim();
   }
 
+  // Discord signs attachment links (ex = expiry, is = issued, hm = signature) and
+  // answers 404 without them. Keep those, drop thumbnail sizing (width, format...).
+  function attachmentUrl(raw) {
+    let u;
+    try {
+      u = new URL(raw, "https://discord.com");
+    } catch (_) {
+      return null;
+    }
+    const keep = ["ex", "is", "hm"].filter((k) => u.searchParams.has(k)).map((k) => `${k}=${encodeURIComponent(u.searchParams.get(k))}`);
+    return u.origin + u.pathname + (keep.length ? `?${keep.join("&")}` : "");
+  }
+
   function parseRow(li, previousAuthor) {
     const ids = idsFromRow(li);
     if (!ids) return null;
@@ -82,11 +95,13 @@
     accessories
       .querySelectorAll('a[href*="cdn.discordapp.com/attachments"], a[href*="media.discordapp.net/attachments"], img[src*="/attachments/"], video[src*="/attachments/"], source[src*="/attachments/"]')
       .forEach((n) => {
-        const url = (n.getAttribute("href") || n.getAttribute("src") || "").split("?")[0];
-        if (url && !seen.has(url)) {
-          seen.add(url);
-          attachments.push({ url, name: decodeURIComponent(url.split("/").pop()) });
-        }
+        const url = attachmentUrl(n.getAttribute("href") || n.getAttribute("src") || "");
+        if (!url) return;
+        // The full-size link and its thumbnail are the same file on two hosts; keep the first (full-size) one.
+        const path = new URL(url).pathname;
+        if (seen.has(path)) return;
+        seen.add(path);
+        attachments.push({ url, name: decodeURIComponent(path.split("/").pop()) });
       });
 
     const embeds = [];

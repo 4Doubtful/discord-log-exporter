@@ -43,7 +43,7 @@ Discord changes its page code from time to time. In the popup, click **Save page
 ## Limits
 
 - **Only what you can see.** Channels you can't open, deleted messages and other people's DMs are never included.
-- **Attachments are links**, not downloaded files. Discord's CDN links expire after a while, so save anything important separately.
+- **Attachments are links**, not downloaded files. The links include Discord's signature so pictures open, but Discord expires them (usually within about a day). Open or save the pictures soon after exporting.
 - **Very long histories take time.** Discord loads about 50 messages per scroll; tens of thousands of messages can take a long time and a lot of memory.
 - **Discord changes its page layout sometimes.** If an update breaks the export, the selectors in `src/parse.js` need adjusting.
 - **Respect other people.** Exports contain other people's messages; keep them private and follow Discord's Terms and the rules of the servers you are in.

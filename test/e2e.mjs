@@ -98,8 +98,11 @@ try {
   assert.equal(m[10].replyTo.author, "Sam");
   assert.equal(m[10].replyTo.preview, "message 8, the one being replied to");
   assert.equal(m[10].content, "message 10");
-  assert.deepEqual(m[20].attachments, [{ url: "https://cdn.discordapp.com/attachments/1/2/photo%20one.png", name: "photo one.png" }].concat(
-    m[20].attachments.length === 2 ? [{ url: "https://media.discordapp.net/attachments/1/2/photo%20one.png", name: "photo one.png" }] : []));
+  const signed = "https://cdn.discordapp.com/attachments/1/2/photo%20one.png?ex=6a1b&is=6a1a&hm=deadbeef";
+  assert.deepEqual(m[20].attachments, [{ url: signed, name: "photo one.png" }], "keeps the link signature, one entry per file");
+  assert.deepEqual(m[22].attachments, [{ url: "https://media.discordapp.net/attachments/1/3/thumb.png?ex=6a1b&is=6a1a&hm=cafe", name: "thumb.png" }], "drops thumbnail sizing");
+  assert.ok(files.html.includes(`<img src="${signed.replace(/&/g, "&amp;")}" alt="photo one.png">`), "HTML shows the signed picture");
+  assert.ok(files.csv.includes(signed) && files.txt.includes(signed), "CSV and text keep the signature");
   assert.equal(m[20].embeds[0].title, "Example title");
   assert.equal(m[20].embeds[0].url, "https://example.com/x");
   assert.deepEqual(m[21].reactions, [{ emoji: "👍", count: 3 }, { emoji: "😂", count: 1 }]);

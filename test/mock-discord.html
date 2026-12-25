@@ -47,7 +47,8 @@ function row(m) {
   if (m.i === 7) content = `line one\nline two <b>&lt;script&gt;</b>`;
   if (m.i === 120) content = `Welcome to the beginning of my rant`;
   html += `<div id="message-content-${m.id}" class="markup_c" style="white-space:pre-wrap">${content}</div>`;
-  if (m.i === 20) html += `<div id="message-accessories-${m.id}"><a href="https://cdn.discordapp.com/attachments/1/2/photo%20one.png?ex=abc"><img src="https://media.discordapp.net/attachments/1/2/photo%20one.png?width=100"></a><article class="embed_e"><div class="embedTitle_t"><a href="https://example.com/x">Example title</a></div><div class="embedDescription_d">Embed body</div></article></div>`;
+  if (m.i === 20) html += `<div id="message-accessories-${m.id}"><a href="https://cdn.discordapp.com/attachments/1/2/photo%20one.png?ex=6a1b&is=6a1a&hm=deadbeef&"><img src="https://media.discordapp.net/attachments/1/2/photo%20one.png?ex=6a1b&is=6a1a&hm=deadbeef&width=100&height=50"></a><article class="embed_e"><div class="embedTitle_t"><a href="https://example.com/x">Example title</a></div><div class="embedDescription_d">Embed body</div></article></div>`;
+  if (m.i === 22) html += `<div id="message-accessories-${m.id}"><img src="https://media.discordapp.net/attachments/1/3/thumb.png?ex=6a1b&is=6a1a&hm=cafe&=&format=webp&width=100"></div>`;
   if (m.i === 21) html += `<div class="reactions_r"><div class="reaction_1"><img alt="👍"><div class="reactionCount_c">3</div></div><div class="reaction_1"><img alt="😂"><div class="reactionCount_c">1</div></div></div>`;
   li.innerHTML = html;
   return li;
